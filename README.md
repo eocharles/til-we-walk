@@ -24,7 +24,7 @@ Try it without any accounts: `npm run dev`, then open http://localhost:3000/demo
 
 ```json
 [{
-  "AllowedOrigins": ["https://YOUR-APP.vercel.app", "http://localhost:3000"],
+  "AllowedOrigins": ["https://til-we-walk-virid.vercel.app", "http://localhost:3000"],
   "AllowedMethods": ["GET", "PUT"],
   "AllowedHeaders": ["content-type"],
   "MaxAgeSeconds": 3600
