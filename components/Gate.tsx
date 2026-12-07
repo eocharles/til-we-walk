@@ -6,11 +6,10 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { supabaseStore } from "@/lib/store-supabase";
 import { scene } from "@/lib/store-demo";
 import { daysBetween, formatDay, localTime, untilMidnight } from "@/lib/dates";
-import { dawn } from "@/lib/sky";
 import type { Ceremony, Store } from "@/lib/types";
 import { App } from "./App";
 import { useMounted } from "./context";
-import { Clouds, Horizon, Moon, nightness, ShootingStars, skyGradient, Stars, Sun, Wordmark } from "./Scene";
+import { Birds, Clouds, Horizon, Moon, ShootingStars, skyGradient, Stars, Sun, useSky, Wordmark } from "./Scene";
 
 type Stage =
   | { name: "loading" | "signin" | "create" | "uninvited" | "removed" | "offline" }
@@ -20,7 +19,6 @@ type Stage =
 
 const TOKEN_KEY = "tilwewalk-invite";
 const WEEK_STARTS = "2027-05-11";
-const LAST_DAY = "2027-05-14";
 const WEEK = [
   ["Tue", "11", "Vet Med and Nursing"],
   ["Wed", "12", "Business and Engineering"],
@@ -36,7 +34,6 @@ const remember = (t?: string) => {
 };
 const recall = () => { try { return localStorage.getItem(TOKEN_KEY) ?? undefined; } catch { return undefined; } };
 const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const todayHere = () => localTime(timezone(), new Date()).day;
 
 /** Decides what someone sees: the landing page, join, wait for approval, or the app itself. */
 export function Gate({ token }: { token?: string }) {
@@ -179,18 +176,19 @@ function Connected({ linkToken }: { linkToken?: string }) {
   }
 }
 
-/** The night sky over campus, getting closer to sunrise as graduation nears. */
-function Scenery({ p, children, className = "" }: { p: number; children: React.ReactNode; className?: string }) {
-  const night = nightness(p);
+/** The sky over campus, as it looks right now where you are. */
+function Scenery({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  const s = useSky();
   return (
-    <div className={`relative overflow-hidden ${className}`} style={{ background: skyGradient(p) }}>
-      <Stars opacity={night} />
-      <ShootingStars />
-      <Moon opacity={Math.max(night, 0.6)} className="right-6 top-[calc(5rem+env(safe-area-inset-top))] size-12" />
-      <Sun p={p} lift={150} />
-      <Clouds p={p} className="bottom-[110px]" />
+    <div className={`relative overflow-hidden ${className}`} style={{ background: skyGradient(s) }}>
+      <Stars opacity={s.night} />
+      {s.night > 0.5 && <ShootingStars />}
+      <Moon opacity={s.night} className="right-6 top-[calc(5rem+env(safe-area-inset-top))] size-12" />
+      <Sun s={s} lift={150} />
+      <Clouds s={s} className="bottom-[110px]" />
+      <Birds s={s} />
       {children}
-      <Horizon p={p} className="absolute inset-x-0 -bottom-px block h-[130px] w-full" />
+      <Horizon s={s} className="absolute inset-x-0 -bottom-px block h-[130px] w-full" />
     </div>
   );
 }
@@ -205,7 +203,6 @@ function Landing({ db, invited, onDone }: { db: SupabaseClient; invited: boolean
   const today = localTime(timezone(), now).day;
   const toWeek = daysBetween(today, WEEK_STARTS);
   const [h, m, s] = untilMidnight(timezone(), now).split(":");
-  const p = dawn(daysBetween(today, LAST_DAY));
   const start = (asNew: boolean) => {
     setIsNew(asNew);
     document.getElementById("start")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -213,7 +210,7 @@ function Landing({ db, invited, onDone }: { db: SupabaseClient; invited: boolean
 
   return (
     <main className="bg-ink">
-      <Scenery p={p} className="flex min-h-[100svh] flex-col">
+      <Scenery className="flex min-h-[100svh] flex-col">
         <div className="relative z-10 mx-auto flex w-full max-w-[560px] flex-1 flex-col px-6 pb-[150px] pt-[calc(1.25rem+env(safe-area-inset-top))]">
           <Wordmark />
           <div className="my-auto pt-10">
@@ -321,10 +318,9 @@ function Landing({ db, invited, onDone }: { db: SupabaseClient; invited: boolean
 }
 
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
-  const p = dawn(daysBetween(todayHere(), LAST_DAY));
   return (
     <main className="flex min-h-dvh flex-col bg-ink">
-      <Scenery p={p} className="min-h-[42dvh] flex-1">
+      <Scenery className="min-h-[42dvh] flex-1">
         <div className="relative z-10 mx-auto max-w-[560px] px-6 pt-[calc(1.25rem+env(safe-area-inset-top))]"><Wordmark /></div>
       </Scenery>
       <div className="relative mx-auto w-full max-w-[560px] space-y-5 px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4 text-soft">

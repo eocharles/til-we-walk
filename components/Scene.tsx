@@ -1,4 +1,6 @@
-import { rgb, skyColors, warm } from "@/lib/sky";
+"use client";
+import { useSyncExternalStore } from "react";
+import { rgb, type Sky, skyAt } from "@/lib/sky";
 
 // Pieces of the sky, shared by the landing page, the home screen and every tab.
 // Positions are fixed so the sky looks the same on every visit and on the server.
@@ -10,11 +12,23 @@ const STARS = Array.from({ length: 70 }, (_, i) => ({
 const WINDOWS = [[11, 46], [18, 46], [11, 53], [24, 53], [40, 38], [47, 38], [40, 45], [53, 45], [47, 52], [68, 30], [84, 46], [91, 46], [91, 53], [104, 51],
   [111, 51], [323, 44], [330, 44], [347, 38], [356, 38], [351, 46]];
 
-export const skyGradient = (p: number) => {
-  const { top, mid, low } = skyColors(p);
-  return `linear-gradient(${rgb(top)}, ${rgb(mid)} 52%, ${rgb(low)} 86%)`;
+// The sky follows the clock on this phone. Add ?hour=7 to any page to preview another time.
+const tick = (change: () => void) => {
+  const t = setInterval(change, 60_000);
+  document.addEventListener("visibilitychange", change);
+  return () => { clearInterval(t); document.removeEventListener("visibilitychange", change); };
 };
-export const nightness = (p: number) => Math.max(0, 1 - p * 1.3);
+export function hourNow() {
+  const forced = new URLSearchParams(location.search).get("hour");
+  if (forced !== null && Number(forced) >= 0 && Number(forced) < 24) return Number(forced);
+  const d = new Date();
+  return d.getHours() + Math.floor(d.getMinutes() / 5) / 12;
+}
+/** The local hour, in five-minute steps. The server always draws night. */
+export const useHour = () => useSyncExternalStore(tick, hourNow, () => 22);
+export const useSky = () => skyAt(useHour());
+
+export const skyGradient = (s: Sky) => `linear-gradient(${rgb(s.top)}, ${rgb(s.mid)} 52%, ${rgb(s.low)} 86%)`;
 
 export function Stars({ opacity, count = 70 }: { opacity: number; count?: number }) {
   return (
@@ -43,17 +57,18 @@ export function Moon({ opacity, className = "right-7 top-[calc(4.5rem+env(safe-a
   );
 }
 
-export function Sun({ p, lift = 175 }: { p: number; lift?: number }) {
+export function Sun({ s, lift = 175 }: { s: Sky; lift?: number }) {
+  if (s.sun <= 0) return null;
   return (
-    <div aria-hidden className="absolute inset-x-0 flex justify-center" style={{ bottom: -130 + p * lift }}>
+    <div aria-hidden className="absolute inset-x-0 flex justify-center" style={{ bottom: -130 + s.sun * lift }}>
       <div className="sunrise size-[190px] rounded-full"
-        style={{ background: "#ffe2a0", boxShadow: `0 0 ${90 + p * 60}px ${45 + p * 30}px rgb(255 190 110 / ${0.35 + p * 0.25})` }} />
+        style={{ background: rgb(s.sunColor), boxShadow: `0 0 ${90 + s.sun * 60}px ${45 + s.sun * 30}px ${rgb(s.sunColor, 0.3 + s.sun * 0.25)}` }} />
     </div>
   );
 }
 
-export function Clouds({ p, className = "bottom-[92px]" }: { p: number; className?: string }) {
-  const cloud = rgb(warm([92, 82, 150], [255, 172, 140], p), 0.55);
+export function Clouds({ s, className = "bottom-[92px]" }: { s: Sky; className?: string }) {
+  const cloud = rgb(s.cloud, 0.55 + (1 - s.night) * 0.2);
   return (
     <div aria-hidden className={`pointer-events-none absolute inset-x-0 h-36 ${className}`}>
       <span className="drift absolute left-[-10%] top-6 h-9 w-48 rounded-full blur-md" style={{ background: cloud }} />
@@ -63,26 +78,26 @@ export function Clouds({ p, className = "bottom-[92px]" }: { p: number; classNam
   );
 }
 
-export function Birds({ p }: { p: number }) {
-  if (p <= 0.55) return null;
+export function Birds({ s }: { s: Sky }) {
+  if (s.birds <= 0) return null;
   return (
-    <svg aria-hidden viewBox="0 0 60 20" className="birds absolute left-[18%] top-[38%] w-16" style={{ opacity: (p - 0.55) * 2.2 }}>
+    <svg aria-hidden viewBox="0 0 60 20" className="birds absolute left-[18%] top-[38%] w-16" style={{ opacity: s.birds }}>
       <path d="M2 8q5-5 9 0q4-5 9 0M30 4q4-4 7 0q3-4 7 0M18 16q3-3 6 0q3-3 6 0" fill="none" stroke="#1c2350" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }
 
 /** Layered hills with a little campus whose windows are lit at night. */
-export function Horizon({ p, className, front = "#0c1130" }: { p: number; className: string; front?: string }) {
+export function Horizon({ s, className, front = "#0c1130" }: { s: Sky; className: string; front?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 400 130" preserveAspectRatio="none" className={className}>
-      <path d="M0 34Q60 8 140 26T290 14T400 28V130H0z" fill={rgb(warm([52, 44, 104], [112, 78, 132], p))} />
-      <g fill={rgb(warm([30, 30, 78], [70, 56, 110], p))}>
+      <path d="M0 34Q60 8 140 26T290 14T400 28V130H0z" fill={rgb(s.hillBack)} />
+      <g fill={rgb(s.hillMid)}>
         <path d="M0 52Q80 30 170 40T400 44V130H0z" />
         <path d="M6 52V34h24v18zM34 52V26h26v26zM60 52V20h6l3-12 3 12h6v32zM78 52V32h22v20zM100 52V38h18v14z" />
         <path d="M318 48V30h20v18zM340 48V24l12-8 12 8v24z" />
       </g>
-      <g fill="#ffd98a" opacity={Math.max(0, 0.95 - p * 1.1)}>
+      <g fill="#ffd98a" opacity={s.lights}>
         {WINDOWS.map(([x, y], i) => <rect key={i} x={x} y={y - 8} width="3" height="3.4" rx=".5" className={i % 4 === 0 ? "twinkle-slow" : undefined} />)}
       </g>
       <path d="M0 64Q200 2 400 64V130H0z" fill={front} />

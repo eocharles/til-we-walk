@@ -1,29 +1,27 @@
 "use client";
-import { daysBetween } from "@/lib/dates";
-import { dawn } from "@/lib/sky";
 import { useApp } from "./context";
-import { Birds, Clouds, Horizon, Moon, nightness, ShootingStars, skyGradient, Stars, Sun } from "./Scene";
+import { Birds, Clouds, Horizon, Moon, ShootingStars, skyGradient, Stars, Sun, useSky } from "./Scene";
 import { Avatar } from "./ui";
 
 export function Sky({ children }: { children: React.ReactNode }) {
-  const { core, me, dayOf, today, snaps } = useApp();
-  const p = dawn(daysBetween(today, dayOf(me.user_id)));
-  const night = nightness(p);
+  const { core, me, today, snaps } = useApp();
+  const s = useSky();
+  const night = s.night;
   const friends = core.members.filter((m) => m.status === "approved");
   const many = friends.length > 8;
   const sent = new Set(snaps.filter((s) => !s.throwback && s.taken_on === today).map((s) => s.user_id));
 
   return (
-    <header className="relative overflow-hidden" style={{ background: skyGradient(p) }}>
+    <header className="relative overflow-hidden" style={{ background: skyGradient(s) }}>
       <Stars opacity={night} />
-      {night > 0.15 && <ShootingStars />}
+      {night > 0.5 && <ShootingStars />}
       <Moon opacity={night} />
-      <Sun p={p} />
-      <Clouds p={p} />
-      <Birds p={p} />
+      <Sun s={s} />
+      <Clouds s={s} />
+      <Birds s={s} />
 
       <div className="relative px-5 pb-6 pt-[calc(1.1rem+env(safe-area-inset-top))]">{children}</div>
-      <Horizon p={p} className="relative -mb-px mt-14 block h-[124px] w-full" />
+      <Horizon s={s} className="relative -mb-px mt-14 block h-[124px] w-full" />
 
       <ul className="absolute inset-x-3 bottom-3 flex justify-center" aria-label="Who has sent a snap today">
         {friends.map((m, i) => {

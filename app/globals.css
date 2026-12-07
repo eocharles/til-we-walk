@@ -46,6 +46,7 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   dialog.sheet[open] { animation: rise .28s cubic-bezier(.2, .8, .2, 1); }
   .sunrise { animation: sunrise 1.6s cubic-bezier(.15, .7, .2, 1) both; }
+  .note-in { animation: note-in .5s cubic-bezier(.2, .9, .25, 1.2) both; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .twinkle { animation: twinkle 4s ease-in-out infinite; }
@@ -72,4 +73,5 @@ body:has(dialog[open]) { overflow: hidden; }
   96%, 100% { opacity: 0; transform: rotate(-24deg) translateX(-180px); }
 }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+@keyframes note-in { from { transform: translateY(-120%); opacity: 0; } }
 @keyframes sunrise { from { transform: translateY(90px); } }

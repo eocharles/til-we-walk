@@ -9,6 +9,7 @@ import { Camera } from "./Camera";
 import { AppContext, type AppState, type CameraRequest, type Tab } from "./context";
 import { GroupTab } from "./GroupTab";
 import { Home } from "./Home";
+import { Nudge } from "./Nudge";
 import { SnapView } from "./SnapView";
 import { Story } from "./Story";
 import { Together } from "./Together";
@@ -117,6 +118,7 @@ export function App({ store }: { store: Store }) {
         ))}
       </nav>
 
+      <Nudge paused={!!(open || camera || story)} />
       {open && <SnapView key={open.id} snap={snaps.find((s) => s.id === open.id) ?? open} onClose={() => setOpen(null)} />}
       {story && <Story {...story} onClose={() => setStory(null)} />}
       {camera && <Camera request={camera} onClose={() => setCamera(null)} />}

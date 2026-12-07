@@ -56,3 +56,30 @@ test("upload links lock the file type and size", async () => {
   assert.match(headers, /content-length/);
   assert.match(headers, /content-type/);
 });
+
+test("the sky follows the clock", async () => {
+  const { skyAt } = await import("../lib/sky.ts");
+  assert.equal(skyAt(2).night, 1);
+  assert.equal(skyAt(2).sun, 0);
+  assert.equal(skyAt(12).sun, 1);
+  assert.equal(skyAt(12).night, 0);
+  assert.ok(skyAt(7).sun > 0 && skyAt(7).sun < 1, "the sun is coming up at 7am");
+  assert.ok(skyAt(18.5).low[0] > 240, "sunset glows orange");
+  assert.deepEqual(skyAt(24), skyAt(0));
+  assert.deepEqual(skyAt(-1), skyAt(23));
+});
+
+test("notes suit the time of day and never say 1 days", async () => {
+  const { NOTES, periodOf, pickNote } = await import("../lib/nudges.ts");
+  assert.equal(periodOf(4.9), "night");
+  assert.equal(periodOf(5), "morning");
+  assert.equal(periodOf(11), "afternoon");
+  assert.equal(periodOf(17), "evening");
+  assert.equal(periodOf(21), "night");
+  assert.equal(pickNote(23, { name: "Ife", days: 30 }, () => 0), NOTES.night[0]);
+  for (let i = 0; i < 40; i++) {
+    const note = pickNote(8, { name: "Ife", days: 1 }, () => i / 40);
+    assert.ok(!/\{|1 days/.test(note), note);
+  }
+  assert.match(pickNote(8, { name: "Ife", days: 30 }, () => 0), /Ife/);
+});
