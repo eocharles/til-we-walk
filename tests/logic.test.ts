@@ -1,0 +1,58 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { addDays, countdownLabel, daysBetween, localTime, untilMidnight, weekStart } from "../lib/dates.ts";
+import { dueNotices } from "../lib/reminders.ts";
+import { pickHighlights } from "../lib/highlights.ts";
+import { signUpload } from "../lib/s3.ts";
+import type { Snap } from "../lib/types.ts";
+
+test("counts calendar days, across clock changes", () => {
+  assert.equal(daysBetween("2026-12-03", "2027-05-14"), 162);
+  assert.equal(addDays("2027-05-14", -100), "2027-02-03");
+  assert.equal(countdownLabel("2027-05-13", "2027-05-14"), "1 day to go");
+  assert.equal(countdownLabel("2027-05-14", "2027-05-14"), "Graduation day");
+  assert.equal(weekStart("2026-12-06"), "2026-11-30");
+  assert.equal(weekStart("2026-11-30"), "2026-11-30");
+  assert.equal(localTime("America/Halifax", new Date("2026-12-04T03:30:00Z")).day, "2026-12-03");
+  assert.equal(untilMidnight("America/Halifax", new Date("2026-12-04T03:30:00Z")), "00:30:00");
+});
+
+const person = (user_id: string, timezone: string, snapTimes: string[] = []) =>
+  ({ user_id, timezone, ceremonyDay: "2027-05-14", snapTimes });
+
+test("reminds at 8:30pm in each person's own timezone, only if they sent nothing", () => {
+  const at = (iso: string, people: ReturnType<typeof person>[]) =>
+    dueNotices(people, "America/Halifax", false, new Date(iso)).map((n) => n.user_id);
+  const all = [person("hfx", "America/Halifax"), person("la", "America/Los_Angeles"), person("del", "Asia/Kolkata")];
+  assert.deepEqual(at("2026-12-04T00:30:00Z", all), ["hfx"]);
+  assert.deepEqual(at("2026-12-04T04:30:00Z", all), ["la"]);
+  assert.deepEqual(at("2026-12-04T15:00:00Z", all), ["del"]);
+  assert.deepEqual(at("2026-12-04T00:00:00Z", all), []);
+  assert.deepEqual(at("2026-12-04T00:30:00Z", [person("x", "America/Halifax", ["2026-12-03T15:00:00Z"])]), []);
+  // Yesterday's snap does not count for today.
+  assert.deepEqual(at("2026-12-04T00:30:00Z", [person("x", "America/Halifax", ["2026-12-03T02:00:00Z"])]), ["x"]);
+  assert.deepEqual(at("2027-05-15T23:30:00Z", all), []);
+});
+
+test("recap goes out Sunday 7pm group time, and only if there is something in it", () => {
+  const sunday = new Date("2026-12-06T23:00:00Z");
+  assert.equal(dueNotices([person("a", "Asia/Tokyo")], "America/Halifax", true, sunday)[0].kind, "recap");
+  assert.equal(dueNotices([person("a", "Asia/Tokyo")], "America/Halifax", false, sunday).length, 0);
+});
+
+test("highlights include everyone who posted", () => {
+  const snap = (id: string, user_id: string, loves: number) => ({
+    id, user_id, taken_on: "2026-12-01", created_at: id, replies: [],
+    reactions: Array(loves).fill({ user_id: "z", emoji: "x" }),
+  }) as unknown as Snap;
+  const picks = pickHighlights([snap("1", "a", 9), snap("2", "a", 8), snap("3", "a", 7), snap("4", "b", 0)], 3);
+  assert.deepEqual(picks.map((s) => s.id), ["1", "2", "4"]);
+});
+
+test("upload links lock the file type and size", async () => {
+  Object.assign(process.env, { S3_ENDPOINT: "https://x.example", S3_BUCKET: "b", S3_ACCESS_KEY_ID: "k", S3_SECRET_ACCESS_KEY: "s" });
+  const url = new URL(await signUpload("g/u/f.jpg", "image/jpeg", 123));
+  const headers = url.searchParams.get("X-Amz-SignedHeaders") ?? "";
+  assert.match(headers, /content-length/);
+  assert.match(headers, /content-type/);
+});
