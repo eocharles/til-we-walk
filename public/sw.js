@@ -3,7 +3,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (e) => {
   const d = e.data ? e.data.json() : {};
-  e.waitUntil(self.registration.showNotification(d.title || "Daybreak", {
+  e.waitUntil(self.registration.showNotification(d.title || "Til We Walk", {
     body: d.body, tag: d.tag, icon: "/icon-192.png", badge: "/badge.png",
   }));
 });

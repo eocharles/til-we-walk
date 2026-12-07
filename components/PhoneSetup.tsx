@@ -39,7 +39,7 @@ export function PhoneSetup() {
   if (!installed) {
     return (
       <section className="card space-y-3">
-        <h2 className="text-xl font-bold">Put Daybreak on your home screen</h2>
+        <h2 className="text-xl font-bold">Put Til We Walk on your home screen</h2>
         {ios ? (
           <p className="text-soft">In Safari, tap <Share size={18} className="inline -translate-y-0.5 text-white" aria-label="Share" />, then “Add to Home Screen”. Open it from there and sign in once more. Reminders only work that way on iPhone.</p>
         ) : install ? (

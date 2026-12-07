@@ -5,7 +5,7 @@ const TZ = "America/Halifax";
 const ME = "you";
 
 /** Made-up scenes so the demo has something to look at. Nothing here is a real person. */
-function scene(i: number) {
+export function scene(i: number) {
   const skies = [["#1d2b64", "#f8846b"], ["#274690", "#ffc27a"], ["#0f3443", "#34b89c"], ["#42275a", "#e58a9a"],
     ["#1f4e79", "#a7d8f0"], ["#5b2333", "#f7a35c"]];
   const [a, b] = skies[i % skies.length];

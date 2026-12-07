@@ -6,7 +6,7 @@ import type { Core, Snap, Store } from "@/lib/types";
 import { Archive } from "./Archive";
 import { Backdrop } from "./Backdrop";
 import { Camera } from "./Camera";
-import { AppContext, type AppState, type CameraRequest } from "./context";
+import { AppContext, type AppState, type CameraRequest, type Tab } from "./context";
 import { GroupTab } from "./GroupTab";
 import { Home } from "./Home";
 import { SnapView } from "./SnapView";
@@ -25,7 +25,7 @@ const showAbove = (el: HTMLDivElement | null) => { el?.showPopover?.(); };
 export function App({ store }: { store: Store }) {
   const [core, setCore] = useState<Core | null>(null);
   const [snaps, setSnaps] = useState<Snap[]>([]);
-  const [tab, setTab] = useState<keyof typeof SCREENS>("home");
+  const [tab, setTab] = useState<Tab>("home");
   const [now, setNow] = useState(() => store.now());
   const [message, setMessage] = useState("");
   const [open, setOpen] = useState<Snap | null>(null);
@@ -80,6 +80,7 @@ export function App({ store }: { store: Store }) {
       openSnap: setOpen,
       openCamera: (r = {}) => setCamera(r),
       openStory: (title, list) => setStory({ title, snaps: list }),
+      goTo: (t) => { setTab(t); window.scrollTo(0, 0); },
     };
   }, [core, snaps, now, store, loadMore, run, notify]);
 

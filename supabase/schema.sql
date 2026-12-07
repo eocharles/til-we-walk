@@ -1,4 +1,4 @@
--- Daybreak database. Paste the whole file into the Supabase SQL Editor and run it once.
+-- Til We Walk database. Paste the whole file into the Supabase SQL Editor and run it once.
 -- Every table has Row Level Security on: only approved members can read the group's data.
 
 create table public.groups (

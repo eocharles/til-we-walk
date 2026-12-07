@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Daybreak", short_name: "Daybreak", id: "/", start_url: "/",
+    name: "Til We Walk", short_name: "Til We Walk", id: "/", start_url: "/",
     description: "Counting down to graduation, together.",
     display: "standalone", orientation: "portrait",
     background_color: "#0c1130", theme_color: "#0c1130",

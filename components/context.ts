@@ -9,6 +9,7 @@ export type CameraRequest = {
   /** Called with the new snap's id after it is sent. */
   onSent?: (snapId: string) => Promise<void>;
 };
+export type Tab = "home" | "archive" | "together" | "group";
 export type AppState = {
   store: Store;
   core: Core;
@@ -24,6 +25,7 @@ export type AppState = {
   openSnap: (s: Snap) => void;
   openCamera: (r?: CameraRequest) => void;
   openStory: (title: string, snaps: Snap[]) => void;
+  goTo: (tab: Tab) => void;
 };
 
 export const AppContext = createContext<AppState | null>(null);

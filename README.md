@@ -1,4 +1,4 @@
-# Daybreak
+# Til We Walk
 
 A private graduation countdown for one friend group. Photos, short videos, replies, an archive,
 weekly recaps, time capsules, a bucket list, and a finale on the day.
@@ -16,7 +16,7 @@ Try it without any accounts: `npm run dev`, then open http://localhost:3000/demo
 4. Copy the project URL, the anon (publishable) key and the service role (secret) key.
 
 ### 2. Cloudflare R2 (photos and videos)
-1. Cloudflare dashboard > R2 > create a bucket called `daybreak`. Keep it private.
+1. Cloudflare dashboard > R2 > create a bucket called `daybreak` (the name it was set up with). Keep it private.
    Cloudflare may ask for a card. The first 10 GB are free, and the app stops uploads at 9 GB.
 2. Manage R2 API Tokens > create one with **Object Read & Write**, for this bucket only.
    Copy the access key, the secret key and the endpoint.

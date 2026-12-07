@@ -54,7 +54,7 @@ export function Archive() {
           yield { name: `${s.taken_on}-${who}-${i + 1}.${ext}`, input: res };
         }
       }
-      await saveFile(await downloadZip(files()).blob(), `daybreak-${month}.zip`);
+      await saveFile(await downloadZip(files()).blob(), `til-we-walk-${month}.zip`);
     } catch { notify("The download didn't finish. Check your connection and try again."); }
     setSaving("");
   };

@@ -23,12 +23,12 @@ export function SnapView({ snap, onClose }: { snap: Snap; onClose: () => void })
       // A fresh link: browsers can refuse to reuse an image they cached for display only.
       const url = await store.mediaUrl(snap.media_key, true);
       if (snap.kind === "photo") {
-        await saveFile(await burnCountdown(url, label, `${name}, ${date}`), `daybreak-${snap.taken_on}.jpg`);
+        await saveFile(await burnCountdown(url, label, `${name}, ${date}`), `til-we-walk-${snap.taken_on}.jpg`);
       } else {
         const res = await fetch(url);
         if (!res.ok) throw new Error("download");
         const blob = await res.blob();
-        await saveFile(blob, `daybreak-${snap.taken_on}.${blob.type.includes("webm") ? "webm" : "mp4"}`);
+        await saveFile(blob, `til-we-walk-${snap.taken_on}.${blob.type.includes("webm") ? "webm" : "mp4"}`);
       }
     } catch { notify("Couldn’t save that. Try again."); }
     setBusy(false);
