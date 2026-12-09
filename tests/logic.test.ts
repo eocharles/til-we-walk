@@ -83,3 +83,27 @@ test("notes suit the time of day and never say 1 days", async () => {
   }
   assert.match(pickNote(8, { name: "Ife", days: 30 }, () => 0), /Ife/);
 });
+
+test("activity notifications go to the right people", async () => {
+  const { pushesFor } = await import("../lib/activity.ts");
+  const p = (user_id: string, notify: "all" | "mine" | "off", role = "member", status = "approved") =>
+    ({ user_id, display_name: user_id.toUpperCase(), role, status, notify });
+  const people = [p("me", "all", "owner"), p("ali", "all"), p("bo", "mine"), p("cy", "off"), p("new", "all", "member", "pending")];
+  const go = (table: string, record: Record<string, unknown>, actor: string | null, extra: object = {}, owner?: string) =>
+    pushesFor({ table, op: "INSERT", actor, record, old: null, ...extra }, people, owner)
+      .map((x) => [x.to.join(","), x.title]);
+
+  assert.deepEqual(go("snaps", { id: "s", user_id: "ali", caption: "hi" }, "ali"), [["me,bo", "ALI sent a snap 📸"]]);
+  assert.deepEqual(go("replies", { snap_id: "s", body: "lol" }, "me", {}, "bo"),
+    [["bo", "ME replied to your snap 💬"], ["ali", "ME on BO’s snap 💬"]]);
+  assert.deepEqual(go("reactions", { snap_id: "s", emoji: "🔥" }, "bo", {}, "bo"), [["me,ali", "BO reacted 🔥 to their own snap"]]);
+  assert.deepEqual(go("members", { user_id: "new", display_name: "Nia", status: "pending" }, "new"),
+    [["me", "Someone wants in 👀"]]);
+  assert.deepEqual(go("members", { user_id: "new", display_name: "Nia", status: "approved" }, "me", { op: "UPDATE", old: { status: "pending" } }),
+    [["new", "You’re in! 🎉"], ["ali", "Nia joined 👋"]]);
+  assert.deepEqual(go("capsules", { id: "c", recipient_id: "cy" }, "me"), [], "cy turned everything off");
+  assert.deepEqual(go("capsules", { id: "c", recipient_id: "bo" }, "me"), [["bo", "ME sealed a time capsule for you 💌"]]);
+  assert.deepEqual(go("bucket_items", { id: "b", title: "Beach", done_at: "now" }, "ali", { op: "UPDATE", old: { done_at: null } }),
+    [["me", "Ticked off the bucket list ✅"]]);
+  assert.deepEqual(go("bucket_items", { id: "b", title: "Beach", done_at: "now" }, "ali", { op: "UPDATE", old: { done_at: "before" } }), []);
+});

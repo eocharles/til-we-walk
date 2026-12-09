@@ -38,7 +38,7 @@ export function demoStore(todayOverride?: string): Store {
       ["m3", "Ife", "Business", "c2"], ["m4", "Sam", "English", "c3"], ["m5", "Priya", "Biology", "c4"],
       ["m6", "Jonah", "Vet Med", "c1"], ["m7", "Lena", "Education", "c3"]] as const).map(([user_id, display_name, department, ceremony_id], i) => ({
       user_id, display_name, department, ceremony_id, timezone: TZ,
-      role: i === 0 ? "owner" : "member", status: i === 7 ? "pending" : "approved",
+      role: i === 0 ? "owner" : "member", status: i === 7 ? "pending" : "approved", notify: "all",
     })),
     bucket: [
       { id: "b1", user_id: "m1", title: "Sunrise at the beach, everyone there", done_snap_id: null, done_at: null },

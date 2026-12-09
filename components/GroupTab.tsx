@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link2, Pencil, UserMinus } from "lucide-react";
 import { daysBetween, formatDay } from "@/lib/dates";
 import { PageTitle } from "./Backdrop";
+import { NotifySettings } from "./PhoneSetup";
 import { useApp } from "./context";
 import { Avatar, Modal } from "./ui";
 
@@ -76,6 +77,8 @@ export function GroupTab() {
           </li>
         ))}</ul>
       </section>
+
+      <NotifySettings />
 
       {owner && (
         <section aria-labelledby="invite" className="card space-y-3">

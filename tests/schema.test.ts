@@ -20,8 +20,15 @@ test("privacy rules", async (t) => {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     insert into auth.users values ('${A}'), ('${B}'), ('${X}');
+    -- Stand-ins for Supabase Vault and pg_net, so live notifications can be checked.
+    create schema vault; create table vault.decrypted_secrets (name text, decrypted_secret text);
+    insert into vault.decrypted_secrets values ('tilwewalk_cron_url', 'https://app.test/api/cron'), ('tilwewalk_cron_secret', 's3cret');
+    create schema net; create table net.calls (url text, body jsonb, headers jsonb);
+    create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint
+      language sql as $$ insert into net.calls values (url, body, headers) returning 1::bigint $$;
   `);
   await db.exec(readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("../supabase/notifications.sql", import.meta.url), "utf8"));
 
   const as = async (uid: string, sql: string, params: unknown[] = []) => {
     await db.exec(`set test.uid = '${uid}'; set role ${uid ? "authenticated" : "anon"};`);
@@ -127,5 +134,27 @@ test("privacy rules", async (t) => {
     assert.equal((await as(B, "select status from members"))[0].status, "removed");
     await as(A, "select reset_invite($1)", [g]);
     await assert.rejects(as(X, "select request_join($1, 'X', '', $2, 'UTC')", [token, cer[0].id]), /no longer works/);
+  });
+  await t.test("activity is reported for notifications, with capsule letters left out", async () => {
+    const calls = await admin("select url, body, headers from net.calls");
+    type Call = { table: string; op: string; actor: string; record: Record<string, unknown>; old: Record<string, unknown> };
+    const of = (table: string) => calls.map((c) => c.body as Call).filter((b) => b.table === table);
+    assert.ok(calls.every((c) => c.url === "https://app.test/api/notify"));
+    assert.ok(calls.every((c) => (c.headers as Record<string, string>).Authorization === "Bearer s3cret"));
+    const members = of("members");
+    assert.deepEqual(members.map((b) => [b.op, b.record.status]), [["INSERT", "pending"], ["UPDATE", "approved"]]);
+    assert.equal(members[1].actor, A, "the owner approved");
+    assert.equal(members[1].old.status, "pending");
+    assert.ok(of("snaps").length >= 2 && of("snaps").every((b) => !("media_key" in b.record)));
+    assert.equal(of("replies")[0].record.body, "love this");
+    assert.ok(of("reactions").length >= 1);
+    assert.deepEqual(of("bucket_items").map((b) => b.op), ["INSERT", "UPDATE"]);
+    const [capsule] = of("capsules");
+    assert.equal(capsule.record.recipient_id, B);
+    assert.ok(!("body" in capsule.record), "the letter stays sealed");
+    // Everyone can choose how much they hear, and nothing else about their membership.
+    await as(A, "update members set notify = 'mine' where user_id = $1", [A]);
+    assert.equal((await as(A, "select notify from members where user_id = $1", [A]))[0].notify, "mine");
+    await assert.rejects(as(A, "update members set notify = 'loud' where user_id = $1", [A]), /check/);
   });
 });

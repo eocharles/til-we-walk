@@ -62,7 +62,7 @@ export function supabaseStore(db: SupabaseClient, userId: string, groupId: strin
     async loadCore(): Promise<Core> {
       const [group, members, ceremonies, bucket, milestones, capsules, invites] = await Promise.all([
         ok(db.from("groups").select("id, name, timezone, max_members, invites_open").eq("id", groupId).single()),
-        ok(db.from("members").select("user_id, display_name, department, ceremony_id, timezone, role, status").eq("group_id", groupId).order("joined_at")),
+        ok(db.from("members").select("user_id, display_name, department, ceremony_id, timezone, role, status, notify").eq("group_id", groupId).order("joined_at")),
         ok(db.from("ceremonies").select("id, label, day").eq("group_id", groupId).order("day")),
         ok(db.from("bucket_items").select("id, user_id, title, done_snap_id, done_at").eq("group_id", groupId).order("created_at")),
         ok(db.from("milestones").select("id, user_id, title, day").eq("group_id", groupId).order("day")),

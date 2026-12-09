@@ -8,6 +8,8 @@ export type Member = {
   timezone: string;
   role: "owner" | "member";
   status: "pending" | "approved" | "removed";
+  /** How much this person hears about: everything, new snaps plus things about them, or nothing. */
+  notify: "all" | "mine" | "off";
 };
 export type Reply = { id: string; user_id: string; body: string; created_at: string };
 export type Reaction = { user_id: string; emoji: string };
@@ -70,7 +72,7 @@ export interface Store {
   deleteMilestone(id: string): Promise<void>;
   addCapsule(recipientId: string, body: string, p: Prepared | null): Promise<void>;
   deleteCapsule(id: string): Promise<void>;
-  updateMe(v: Partial<Pick<Member, "display_name" | "department" | "ceremony_id" | "timezone">>): Promise<void>;
+  updateMe(v: Partial<Pick<Member, "display_name" | "department" | "ceremony_id" | "timezone" | "notify">>): Promise<void>;
   updateCeremony(id: string, day: string): Promise<void>;
   setMemberStatus(userId: string, status: "approved" | "removed"): Promise<void>;
   setInvitesOpen(open: boolean): Promise<void>;

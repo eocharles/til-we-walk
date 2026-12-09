@@ -32,6 +32,7 @@ create table public.members (
   timezone text not null,
   role text not null default 'member' check (role in ('owner', 'member')),
   status text not null default 'pending' check (status in ('pending', 'approved', 'removed')),
+  notify text not null default 'all' check (notify in ('all', 'mine', 'off')),
   joined_at timestamptz not null default now(),
   primary key (group_id, user_id)
 );
@@ -369,7 +370,7 @@ grant select on public.groups, public.group_invites, public.ceremonies, public.m
   public.push_subscriptions to authenticated;
 grant update (name, invites_open) on public.groups to authenticated;
 grant update (label, day) on public.ceremonies to authenticated;
-grant update (display_name, department, ceremony_id, timezone) on public.members to authenticated;
+grant update (display_name, department, ceremony_id, timezone, notify) on public.members to authenticated;
 grant insert (group_id, kind, media_key, thumb_key, bytes, caption, throwback, taken_on), delete on public.snaps to authenticated;
 grant insert (snap_id, emoji, user_id), update (snap_id, user_id, emoji), delete on public.reactions to authenticated;
 grant insert (snap_id, body), delete on public.replies to authenticated;
