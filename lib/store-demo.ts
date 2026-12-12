@@ -123,6 +123,7 @@ export function demoStore(todayOverride?: string): Store {
     resetInvite: async () => {},
     mediaUrl: async (key) => files.get(key) ?? "",
     savePush: async () => {},
+    resetLink: async () => `${location.origin}/reset#demo-only`,
     signOut: async () => {},
   };
 }

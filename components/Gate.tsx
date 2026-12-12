@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Camera, Images, LockKeyhole, Moon as MoonIcon } from "lucide-react";
@@ -310,10 +311,61 @@ function Landing({ db, invited, onDone }: { db: SupabaseClient; invited: boolean
           <button className="mt-2 min-h-11 w-full text-center font-semibold text-sun" onClick={() => setIsNew(!isNew)}>
             {isNew ? "I already have an account" : "Create an account"}
           </button>
+          {!isNew && (
+            <details className="mt-1 text-center text-sm text-soft">
+              <summary className="mx-auto flex min-h-11 w-fit cursor-pointer items-center font-semibold">Forgot your password?</summary>
+              <p className="mt-1 text-left">No problem. Ask the group’s owner for a reset link: they can make one in the app from Group, then the key next to your name. Open it, choose a new password, and you’re back in.</p>
+            </details>
+          )}
         </div>
         <p className="mt-6 text-center text-sm text-soft">Private and invite-only. Nobody sees anything until the group’s owner approves them.</p>
       </section>
     </main>
+  );
+}
+
+/** Opened from the one-time link the owner sends. Sets a new password, then signs you in. */
+export function ResetPassword() {
+  const mounted = useMounted();
+  const [db] = useState<SupabaseClient>(() => createClient());
+  const [code, setCode] = useState(() => (typeof location === "undefined" ? "" : location.hash.slice(1)));
+  // Take the code out of the address bar, so it isn't left in history or shared by accident.
+  // Also catch a new link opened while this page is already showing.
+  useEffect(() => {
+    const take = () => {
+      if (!location.hash) return;
+      setCode(location.hash.slice(1));
+      history.replaceState(null, "", location.pathname);
+    };
+    take();
+    window.addEventListener("hashchange", take);
+    return () => window.removeEventListener("hashchange", take);
+  }, []);
+  if (!mounted) return null;
+  if (!code) {
+    return (
+      <Shell title="Forgot your password?">
+        <p>Ask the group’s owner for a reset link. They can make one in the app: Group, then the key next to your name.</p>
+        <Link className="btn w-full" href="/">Back to sign in</Link>
+      </Shell>
+    );
+  }
+  return (
+    <Shell title="Choose a new password">
+      <p>Pick something you’ll remember. This link works once.</p>
+      <Form action="Save and sign in" onSubmit={async (f) => {
+        const password = String(f.get("password"));
+        if (password !== String(f.get("again"))) throw new Error("Those two passwords don’t match.");
+        const { error: linkError } = await db.auth.verifyOtp({ token_hash: code, type: "recovery" });
+        if (linkError) throw new Error("This link has expired or was already used. Ask the owner for a new one.");
+        const { error } = await db.auth.updateUser({ password });
+        if (error) throw new Error(error.message);
+        location.replace("/");
+      }}>
+        <Field label="New password" name="password" type="password" minLength={8} autoComplete="new-password" />
+        <Field label="Type it again" name="again" type="password" minLength={8} autoComplete="new-password" />
+      </Form>
+    </Shell>
   );
 }
 

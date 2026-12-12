@@ -49,8 +49,9 @@ The first person to do so is the owner. Then: Group > Share invite link.
 
 ## Good to know
 - **iPhone:** reminders need iOS 16.4 or newer and the app added to the home screen from Safari.
-- **Forgotten password:** there is no reset email. Set a new password for that person in Supabase (SQL or dashboard),
-  or connect an email service later.
+- **Forgotten password:** the owner opens Group, taps the key next to that person and sends them the one-time link.
+  It works once, within an hour, and needs no email service. (The owner can reset their own in the Supabase dashboard.)
+- **Notifications:** run `supabase/notifications.sql` once for live notifications. Ideas for later are in `POSSIBLE-FEATURES.md`.
 - **Ceremony dates:** Group > Change date, if the university publishes different ones.
 - **Who can see what:** only approved members. As the Supabase owner, you can technically read everything, capsules included.
 - **Backups:** Supabase's free plan has none. Download each month from the Archive tab.

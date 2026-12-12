@@ -1,15 +1,17 @@
 "use client";
 import { useState } from "react";
-import { Link2, Pencil, UserMinus } from "lucide-react";
+import { Copy, KeyRound, Link2, Pencil, Share, UserMinus } from "lucide-react";
 import { daysBetween, formatDay } from "@/lib/dates";
 import { PageTitle } from "./Backdrop";
 import { NotifySettings } from "./PhoneSetup";
 import { useApp } from "./context";
+import type { Member } from "@/lib/types";
 import { Avatar, Modal } from "./ui";
 
 export function GroupTab() {
   const { core, me, store, today, run, notify } = useApp();
   const [editing, setEditing] = useState(false);
+  const [resetFor, setResetFor] = useState<Member | null>(null);
   const owner = me.role === "owner";
   const approved = core.members.filter((m) => m.status === "approved");
   const pending = core.members.filter((m) => m.status === "pending");
@@ -72,6 +74,8 @@ export function GroupTab() {
             <p className="min-w-0 flex-1"><span className="block truncate font-semibold">{m.display_name}{m.user_id === me.user_id && m.display_name !== "You" && " (you)"}</span>
               <span className="block truncate text-soft">{m.department}{m.role === "owner" && (m.department ? ", owner" : "Owner")}</span></p>
             {m.user_id === me.user_id && <button className="icon-btn bg-raised" aria-label="Edit your details" onClick={() => setEditing(true)}><Pencil size={17} /></button>}
+            {owner && m.user_id !== me.user_id && <button className="icon-btn text-soft" aria-label={`Password reset link for ${m.display_name}`}
+              onClick={() => setResetFor(m)}><KeyRound size={18} /></button>}
             {owner && m.user_id !== me.user_id && <button className="icon-btn text-soft" aria-label={`Remove ${m.display_name}`}
               onClick={() => { if (confirm(`Remove ${m.display_name}? They lose access, and their snaps stay.`)) run(() => store.setMemberStatus(m.user_id, "removed")); }}><UserMinus size={19} /></button>}
           </li>
@@ -94,6 +98,7 @@ export function GroupTab() {
       {store.demo ? <p className="text-soft">This is the demo. Nothing you do here is saved.</p>
         : <button className="btn w-full" onClick={() => store.signOut()}>Sign out</button>}
       {editing && <EditMe onClose={() => setEditing(false)} />}
+      {resetFor && <ResetLink member={resetFor} onClose={() => setResetFor(null)} />}
     </main>
   );
 }
@@ -117,6 +122,50 @@ function EditMe({ onClose }: { onClose: () => void }) {
         <label className="block space-y-1.5"><span className="text-sm font-semibold">Department</span><input className="field" name="department" maxLength={60} defaultValue={me.department} /></label>
         <button className="btn btn-sun w-full">Save</button>
       </form>
+    </Modal>
+  );
+}
+
+/** Owner only: makes a one-time link for a friend who forgot their password. */
+function ResetLink({ member, onClose }: { member: Member; onClose: () => void }) {
+  const { store, notify } = useApp();
+  const [url, setUrl] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const first = member.display_name.split(" ")[0];
+
+  const make = async () => {
+    setBusy(true);
+    setError("");
+    try { setUrl(await store.resetLink(member.user_id)); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+  const send = async () => {
+    const text = `Here’s your link to set a new password for Til We Walk. It works once, within an hour:`;
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text, url });
+      else { await navigator.clipboard.writeText(url); notify("Link copied. Send it to them privately."); }
+    } catch (e) { if ((e as Error).name !== "AbortError") notify("Couldn’t share it. Press and hold the link to copy it."); }
+  };
+
+  return (
+    <Modal title={`New password for ${first}`} onClose={onClose}>
+      <div className="space-y-4">
+        {!url ? (
+          <>
+            <p className="text-soft">This makes a private link that lets {first} choose a new password. It works once, within an hour. Only send it to {first}: anyone who opens it can get into their account.</p>
+            {error && <p role="alert" className="font-medium text-coral">{error}</p>}
+            <button className="btn btn-sun w-full" onClick={make} disabled={busy}><KeyRound size={19} aria-hidden /> {busy ? "Making the link…" : "Make the link"}</button>
+          </>
+        ) : (
+          <>
+            <p className="text-soft">Send this to {first} in a private message. When they open it, they pick a new password and they’re back in.</p>
+            <p className="select-all rounded-2xl bg-ink p-3 font-mono text-sm [overflow-wrap:anywhere]">{url}</p>
+            <button className="btn btn-sun w-full" onClick={send}>
+              {typeof navigator !== "undefined" && "share" in navigator ? <Share size={19} aria-hidden /> : <Copy size={19} aria-hidden />} Send it to {first}
+            </button>
+          </>
+        )}
+      </div>
     </Modal>
   );
 }

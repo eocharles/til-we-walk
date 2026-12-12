@@ -124,6 +124,12 @@ export function supabaseStore(db: SupabaseClient, userId: string, groupId: strin
     savePush: async (s) => void (await ok(db.rpc("save_push", {
       p_endpoint: s.endpoint, p_p256dh: s.keys?.p256dh, p_auth: s.keys?.auth,
     }))),
+    async resetLink(userId) {
+      const res = await fetch("/api/reset-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.url) throw new Error(body.error ?? "Couldn’t make a link. Check your connection.");
+      return body.url as string;
+    },
     async signOut() {
       // This phone should stop getting this person's reminders.
       const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);

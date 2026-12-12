@@ -79,5 +79,7 @@ export interface Store {
   resetInvite(): Promise<void>;
   mediaUrl(key: string, fresh?: boolean): Promise<string>;
   savePush(sub: PushSubscriptionJSON): Promise<void>;
+  /** Owner only: a one-time link that lets this person choose a new password. */
+  resetLink(userId: string): Promise<string>;
   signOut(): Promise<void>;
 }
